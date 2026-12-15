@@ -74,14 +74,20 @@
 			"versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?<compatibility>-.+)?$"
 		},
 		{
-			"description": "La production tourne sous Node 22 (RAILPACK_NODE_VERSION=22 dans Coolify) : la CI et les types de Node restent sur la 22. Changer de majeure de Node, c'est d'abord changer cette variable dans Coolify, puis ce réglage.",
+			"description": "La production tourne sous Node 22 (image du Dockerfile) : la CI et les types de Node restent sur la 22. Changer de majeure de Node, c'est changer ensemble le Dockerfile, la CI et ces réglages.",
 			"matchPackageNames": ["@types/node"],
 			"allowedVersions": "<23"
 		},
 		{
-			"description": "Node de la CI (actions/setup-node, depName « node », paquet actions/node-versions) : même majeure que la production (22).",
+			"description": "Node de la CI (actions/setup-node) et du Dockerfile (image « node ») : même version, ensemble, en 22.",
 			"matchDepNames": ["node"],
-			"allowedVersions": "<23"
+			"allowedVersions": "<23",
+			"groupName": "node"
+		},
+		{
+			"description": "Bun : packageManager (package.json, lu par la CI) et l'image du Dockerfile, ensemble.",
+			"matchPackageNames": ["bun", "oven/bun"],
+			"groupName": "bun"
 		},
 		{
 			"description": "Postgres de la CI : même majeure que la production (postgres:17-alpine).",

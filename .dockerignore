@@ -1,0 +1,14 @@
+# Ce que `docker build` ne doit pas lire : dépendances et résultats de build (refaits dans l'image), historique git,
+# et tous les fichiers d'environnement locaux, pour qu'aucun secret n'arrive au build.
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.vscode
+/media
+/test-results
+/playwright-report
+# Tests de bout en bout (captures, instantané) : inutiles au site.
+/e2e
