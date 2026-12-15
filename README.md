@@ -17,7 +17,7 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 - 📧 **Contact Form** - Email sending via Resend
 - 🤖 **AI-powered** - Description generation with Google Gemini
 - 🗄️ **S3 Storage** - Media hosted on Cloudflare R2
-- 🚀 **Coolify Deployment** - Ready-to-use Nixpacks configuration
+- 🚀 **Coolify Deployment** - Ready-to-use Dockerfile
 
 ## 🛠️ Tech Stack
 
@@ -30,7 +30,7 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 | **Storage** | Cloudflare R2 (S3-compatible) |
 | **Email** | Resend |
 | **AI** | Google Gemini (AI SDK) |
-| **Deployment** | Coolify (Nixpacks) |
+| **Deployment** | Coolify (Dockerfile) |
 
 ## 📦 Installation
 
@@ -93,23 +93,13 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 
 ## 🚀 Deployment
 
-### Coolify (Nixpacks)
+### Coolify (Dockerfile)
 
-The project includes a `nixpacks.toml` file configured for Bun:
+Coolify builds the site from the `Dockerfile` (build pack: **Dockerfile**), on Node 22.
 
-```toml
-[phases.setup]
-nixPkgs = ["...", "bun"]
-
-[phases.install]
-cmds = ["bun install --frozen-lockfile"]
-
-[phases.build]
-cmds = ["bun run build"]
-
-[start]
-cmd = "bun run start"
-```
+The build reads and migrates the database, so `DATABASE_URI` must be reachable while the image is built. Use the
+**internal** URL of the Coolify database (`...@<database uuid>:5432/...`): the database does not need a public port.
+Railpack cannot resolve that internal name during the build, which is why the project has its own `Dockerfile`.
 
 ### Required Environment Variables
 
