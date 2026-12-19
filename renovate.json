@@ -12,7 +12,8 @@
 	"internalChecksFilter": "strict",
 	"prHourlyLimit": 0,
 	"vulnerabilityAlerts": {
-		"minimumReleaseAge": null
+		"minimumReleaseAge": null,
+		"labels": ["security"]
 	},
 	"osvVulnerabilityAlerts": true,
 	"automerge": true,
@@ -134,9 +135,21 @@
 			"allowedVersions": "<4"
 		},
 		{
-			"description": "Versions majeures : jamais de fusion automatique. La PR reste ouverte jusqu'à une relecture humaine (notes de version, migrations de base, captures), puis se fusionne à la main. Règle placée en dernier pour l'emporter sur les autres.",
-			"matchUpdateTypes": ["major"],
+			"description": "Paquet en 0.x : seul un correctif (0.5.1 → 0.5.2) est fusionné seul. Une mineure 0.x (0.5 → 0.6) peut casser comme une majeure : la PR est ouverte, la CI se prononce, et la fusion attend une personne.",
+			"matchCurrentVersion": "/^0\\./",
+			"matchUpdateTypes": ["minor"],
 			"automerge": false
+		},
+		{
+			"description": "Remplacement d'un paquet par un autre : jamais de fusion automatique.",
+			"matchUpdateTypes": ["replacement"],
+			"automerge": false
+		},
+		{
+			"description": "Versions majeures : jamais de fusion automatique. La PR est ouverte, avec l'étiquette « major », pour que la CI dise si elle casse ; elle reste ouverte jusqu'à une relecture humaine (notes de version, migrations de base, captures), puis se fusionne à la main. Règle placée en dernier pour l'emporter sur les autres.",
+			"matchUpdateTypes": ["major"],
+			"automerge": false,
+			"addLabels": ["major"]
 		}
 	]
 }

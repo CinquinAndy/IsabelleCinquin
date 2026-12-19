@@ -40,4 +40,9 @@ COPY --from=build --chown=node:node /app ./
 # Jamais root : `node` est l'utilisateur sans privilèges de l'image de base.
 USER node
 EXPOSE 3000
+# Contrôle de santé : Coolify attend que le nouveau conteneur soit « healthy » avant de lui donner le trafic, et garde
+# l'ancien sinon. L'image slim n'a ni curl ni wget : la requête part de Node. /api/health ne touche pas la base.
+# Les durées sont reprises par Coolify : au pire, un conteneur qui ne répond pas est écarté après environ une minute.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
+	CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node_modules/.bin/next", "start"]
