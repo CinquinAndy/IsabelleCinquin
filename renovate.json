@@ -12,7 +12,6 @@
 	"internalChecksFilter": "strict",
 	"prHourlyLimit": 0,
 	"vulnerabilityAlerts": {
-		"enabled": true,
 		"minimumReleaseAge": null
 	},
 	"osvVulnerabilityAlerts": true,
