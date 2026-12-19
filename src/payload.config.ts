@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
 import { Landing } from './globals/Landing'
+import { secretPayload } from './lib/payload/secret'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -47,7 +48,7 @@ export default buildConfig({
 	collections: [Users, Media, Posts, Categories],
 	globals: [Landing],
 	editor: lexicalEditor(),
-	secret: process.env.PAYLOAD_SECRET || 'dummy-secret-key-for-build-process-that-needs-to-be-long-enough',
+	secret: secretPayload(),
 	typescript: {
 		outputFile: path.resolve(dirname, 'payload-types.ts'),
 	},
