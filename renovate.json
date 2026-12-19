@@ -3,10 +3,19 @@
 	"extends": ["config:recommended"],
 	"timezone": "Europe/Paris",
 	"schedule": ["* 0-6 * * *"],
-	"dependencyDashboard": true,
+	"dependencyDashboard": {
+		"enabled": true,
+		"osvVulnerabilitySummary": "unresolved"
+	},
 	"rangeStrategy": "bump",
 	"minimumReleaseAge": "3 days",
 	"internalChecksFilter": "strict",
+	"prHourlyLimit": 0,
+	"vulnerabilityAlerts": {
+		"enabled": true,
+		"minimumReleaseAge": null
+	},
+	"osvVulnerabilityAlerts": true,
 	"automerge": true,
 	"automergeType": "pr",
 	"automergeStrategy": "squash",
@@ -20,17 +29,20 @@
 		{
 			"description": "Next.js et ses paquets liés, ensemble.",
 			"matchPackageNames": ["next", "/^@next\\//"],
-			"groupName": "next"
+			"groupName": "next",
+			"prPriority": 10
 		},
 		{
 			"description": "Payload : le cœur et tous les paquets @payloadcms/* doivent avoir exactement la même version. Une montée qui change le schéma de la base demande une migration (src/migrations) : sans elle, la CI ne le voit pas (base de test créée par push) ; vérifier le schéma avant de fusionner une majeure.",
 			"matchPackageNames": ["payload", "/^@payloadcms\\//"],
-			"groupName": "payload"
+			"groupName": "payload",
+			"prPriority": 10
 		},
 		{
 			"description": "React, React DOM et leurs types, ensemble.",
 			"matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
-			"groupName": "react"
+			"groupName": "react",
+			"prPriority": 10
 		},
 		{
 			"description": "Tailwind CSS et ses paquets.",
@@ -82,7 +94,8 @@
 			"description": "Node de la CI (actions/setup-node) et du Dockerfile (image « node ») : même version, ensemble, en 22.",
 			"matchDepNames": ["node"],
 			"allowedVersions": "<23",
-			"groupName": "node"
+			"groupName": "node",
+			"prPriority": 5
 		},
 		{
 			"description": "Bun : packageManager (package.json, lu par la CI) et l'image du Dockerfile, ensemble.",
@@ -120,6 +133,11 @@
 			"description": "tsParticles 4 reste de côté : il dessine via un OffscreenCanvas, et avec lui la non-régression visuelle de l'accueil devient instable (sections restées invisibles dans 4 lancements CI sur 6 le 03/11/2026, contre 2 sur 2 verts en v3 sur la même base). Migration v4 écrite et testée (SparklesCore : ParticlesProvider, couleur dans paint) : voir la PR #366, à reprendre quand la cause sera comprise.",
 			"matchPackageNames": ["/^@tsparticles\\//"],
 			"allowedVersions": "<4"
+		},
+		{
+			"description": "Versions majeures : jamais de fusion automatique. La PR reste ouverte jusqu'à une relecture humaine (notes de version, migrations de base, captures), puis se fusionne à la main. Règle placée en dernier pour l'emporter sur les autres.",
+			"matchUpdateTypes": ["major"],
+			"automerge": false
 		}
 	]
 }
