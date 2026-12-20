@@ -37,7 +37,7 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 ### Prerequisites
 
 - [Bun](https://bun.sh/) >= 1.2
-- [Node.js](https://nodejs.org/) >= 22.21.0
+- [Node.js](https://nodejs.org/) >= 22.24.0
 - PostgreSQL
 
 ### Steps
@@ -100,6 +100,11 @@ Coolify builds the site from the `Dockerfile` (build pack: **Dockerfile**), on N
 The build reads and migrates the database, so `DATABASE_URI` must be reachable while the image is built. Use the
 **internal** URL of the Coolify database (`...@<database uuid>:5432/...`): the database does not need a public port.
 Railpack cannot resolve that internal name during the build, which is why the project has its own `Dockerfile`.
+
+The image has a `HEALTHCHECK` that calls `GET /api/health` (port 3000) from Node, because the slim image has neither
+`curl` nor `wget`. Coolify picks it up by itself and only switches traffic to a new container once it is healthy;
+otherwise the previous container keeps serving the site. Keep the health check of the Coolify UI **disabled**: it
+would replace this one with a `curl`/`wget` command that cannot run in the image.
 
 ### Required Environment Variables
 
