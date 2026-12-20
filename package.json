@@ -32,7 +32,7 @@
 		"fast-xml-parser": "5.12.1",
 		"happy-dom": "21.0.4",
 		"immutable": "5.2.1",
-		"js-yaml": "5.5.0",
+		"js-yaml": "5.6.0",
 		"lodash": "4.18.1",
 		"postcss": "$postcss",
 		"postcss-selector-parser": "6.1.5",
