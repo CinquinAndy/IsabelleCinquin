@@ -38,7 +38,7 @@
 		"postcss-selector-parser": "6.1.5",
 		"source-map-js": "1.2.4",
 		"undici": "8.13.1",
-		"ws": "8.23.2",
+		"ws": "8.23.3",
 		"yaml": "1.10.3"
 	},
 	"dependencies": {
