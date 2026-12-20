@@ -2,6 +2,8 @@ import { withPayload } from '@payloadcms/next/withPayload'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+	// Pas d'en-tête « X-Powered-By: Next.js, Payload » : inutile d'annoncer les outils et leurs failles à essayer.
+	poweredByHeader: false,
 	// Année du build, inlinée à l'identique dans les bundles serveur et client : c'est l'année du HTML prérendu,
 	// que le pied de page remplace par l'année en cours après l'hydratation (src/components/footer/annee-courante.tsx).
 	env: {
@@ -31,9 +33,19 @@ const nextConfig = {
 						value: 'strict-origin-when-cross-origin',
 						key: 'Referrer-Policy',
 					},
+					// Un an. Les navigateurs ignorent cet en-tête sur une réponse http (localhost, tests de bout en bout).
 					{
-						value: '1; mode=block',
-						key: 'X-XSS-Protection',
+						value: 'max-age=31536000',
+						key: 'Strict-Transport-Security',
+					},
+					// SAMEORIGIN et non DENY : l'aperçu en direct de l'administration affiche le site dans un cadre.
+					{
+						value: 'SAMEORIGIN',
+						key: 'X-Frame-Options',
+					},
+					{
+						value: 'camera=(), microphone=(), geolocation=()',
+						key: 'Permissions-Policy',
 					},
 				],
 			},
