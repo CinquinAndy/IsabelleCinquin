@@ -3,7 +3,7 @@
 # - Pourquoi un Dockerfile et pas Railpack : le build lit et migre la base (`bun run build` = migrate.ts puis
 #   `next build`). Coolify ajoute les bases de son réseau aux hôtes de `docker build`, mais son mode Railpack ignore
 #   ces hôtes. Ici, DATABASE_URI peut être l'adresse interne de la base.
-# - Node 22, comme la CI. Les images sont figées par version ET par empreinte : Renovate propose les suivantes.
+# - Node 26, comme la CI. Les images sont figées par version ET par empreinte : Renovate propose les suivantes.
 # - Les variables ci-dessous ne servent qu'au build. Elles ne sont pas copiées dans l'image finale : Coolify donne les
 #   siennes au démarrage du conteneur.
 
@@ -14,7 +14,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 # 2. Build, avec la version de Node qui fera tourner le serveur.
-FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 COPY --from=deps /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=deps /app/node_modules ./node_modules
@@ -33,7 +33,7 @@ RUN bun run build
 
 # 3. Ce qui tourne. L'application est copiée entière : `next start` a besoin de .next, de node_modules et des sources
 #    que next.config.mjs et la config Payload importent.
-FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS run
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app ./

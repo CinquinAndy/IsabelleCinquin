@@ -86,14 +86,14 @@
 			"versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?<compatibility>-.+)?$"
 		},
 		{
-			"description": "La production tourne sous Node 22 (image du Dockerfile) : la CI et les types de Node restent sur la 22. Changer de majeure de Node, c'est changer ensemble le Dockerfile, la CI et ces réglages.",
+			"description": "La production tourne sous Node 26 (image du Dockerfile) : la CI et les types de Node restent sur la 26. Changer de majeure de Node, c'est changer ensemble le Dockerfile, la CI, .node-version et ces réglages.",
 			"matchPackageNames": ["@types/node"],
-			"allowedVersions": "<23"
+			"allowedVersions": "<27"
 		},
 		{
-			"description": "Node de la CI (actions/setup-node) et du Dockerfile (image « node ») : même version, ensemble, en 22.",
+			"description": "Node de la CI (actions/setup-node), du Dockerfile (image « node ») et de .node-version : même version, ensemble, en 26.",
 			"matchDepNames": ["node"],
-			"allowedVersions": "<23",
+			"allowedVersions": "<27",
 			"groupName": "node",
 			"prPriority": 5
 		},
