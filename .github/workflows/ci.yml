@@ -51,7 +51,7 @@ jobs:
     # Même image qu'en local (e2e/docker.sh) : les captures de référence y ont été produites.
     # Toujours la version exacte de @playwright/test : sinon Playwright ne trouve pas ses navigateurs et le job échoue.
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --ipc=host
     services:
       postgres:
