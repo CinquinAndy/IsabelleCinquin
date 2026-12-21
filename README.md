@@ -95,7 +95,7 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 
 ### Coolify (Dockerfile)
 
-Coolify builds the site from the `Dockerfile` (build pack: **Dockerfile**), on Node 22.
+Coolify builds the site from the `Dockerfile` (build pack: **Dockerfile**), on Node 26.
 
 The build reads and migrates the database, so `DATABASE_URI` must be reachable while the image is built. Use the
 **internal** URL of the Coolify database (`...@<database uuid>:5432/...`): the database does not need a public port.
