@@ -77,7 +77,7 @@ test('le contenu de l’accueil est visible si les fichiers JavaScript ne se cha
 	await preparerContexte(context, { horloge: false })
 	await context.route(/\/_next\/static\/.*\.js/, route => route.abort())
 	await page.goto('/')
-	expect(await invisibles(page)).toEqual([])
+	await expect.poll(() => invisibles(page)).toEqual([])
 	expect(await chiffres(page)).toEqual(CHIFFRES)
 })
 
