@@ -45,6 +45,11 @@ export default defineConfig({
 				'--disable-checker-imaging',
 				'--disable-partial-raster',
 				'--disable-gpu-rasterization',
+				// Chaque image attend la fin de toutes les étapes du rendu. Sinon, machine chargée, le navigateur capture une
+				// image intermédiaire où le flou d'arrière-plan (backdrop-blur) diffère d'un niveau de couleur sur quelques
+				// pixels, à page identique.
+				'--run-all-compositor-stages-before-draw',
+				'--disable-new-content-rendering-timeout',
 			],
 		},
 	},

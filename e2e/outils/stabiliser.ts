@@ -76,6 +76,44 @@ async function repos(page: Page) {
 }
 
 /**
+ * Attend que le navigateur ait vraiment dessiné la page à sa position actuelle et prévenu tous les observateurs de
+ * visibilité (whileInView, useInView). Une durée fixe ne le garantit pas : machine chargée, aucune image n'est
+ * dessinée à temps et les éléments traversés gardent leur opacité 0. Un observateur neuf est prévenu après les plus
+ * anciens, à la première image dessinée ; deux d'affilée laissent passer aussi le travail lancé par la première.
+ */
+async function imageDessinee(page: Page) {
+	for (let i = 0; i < 2; i++) {
+		await page.evaluate(
+			() =>
+				new Promise<void>(fini => {
+					const temoin = new IntersectionObserver(() => {
+						temoin.disconnect()
+						fini()
+					})
+					temoin.observe(document.documentElement)
+				})
+		)
+	}
+}
+
+/**
+ * Éléments restés à l'état de départ de leur animation d'entrée (opacité 0 ou échelle 0). Avec `sansDepart`, seuls
+ * comptent ceux dont l'entrée n'est pas partie : le départ d'une animation suit l'horloge simulée et peut tomber un
+ * peu plus tard en temps réel.
+ */
+function invisibles(page: Page, { sansDepart }: { sansDepart: boolean }) {
+	return page.evaluateHandle(
+		seulementSansDepart =>
+			[...document.querySelectorAll<HTMLElement>('main [style*="opacity"], main [style*="scale(0)"]')].filter(
+				e =>
+					(getComputedStyle(e).opacity === '0' || e.style.transform.includes('scale(0)')) &&
+					!(seulementSansDepart && e.getAnimations().length)
+			),
+		sansDepart
+	)
+}
+
+/**
  * Amène la page dans un état final reproductible : chaque section est passée dans la fenêtre (animations d'entrée
  * jouées jusqu'au bout), images chargées et décodées, boucles infinies gelées à leur position de repos.
  * Repris de l'outil de capture qui a servi aux références de production (même déroulé, mêmes durées).
@@ -94,6 +132,7 @@ export async function stabiliser(page: Page) {
 			return document.documentElement.scrollHeight
 		}, y)
 		await pause(150)
+		await imageDessinee(page)
 		await avancer(1)
 		if (y >= hauteur) break
 	}
@@ -112,26 +151,19 @@ export async function stabiliser(page: Page) {
 			})
 		)
 	})
-	// Rattrapage : une section restée à opacité 0 a raté son passage dans la fenêtre.
+	// Rattrapage : une section restée à opacité 0 a raté son passage dans la fenêtre. Le défilement est instantané : la
+	// page est en « scroll-behavior: smooth », et un défilement doux n'arrive pas au but avant l'étape suivante.
 	for (let passe = 0; passe < 3; passe++) {
-		const restants = await page.evaluate(() => {
-			const liste = [...document.querySelectorAll<HTMLElement>('main [style*="opacity"]')].filter(
-				e => getComputedStyle(e).opacity === '0'
-			)
-			liste.forEach((e, i) => {
-				e.setAttribute('data-e2e-rattrapage', String(i))
-			})
-			return liste.length
-		})
-		if (!restants) break
-		for (let i = 0; i < restants; i++) {
-			await page.evaluate(
-				n => document.querySelector(`[data-e2e-rattrapage="${n}"]`)?.scrollIntoView({ block: 'center' }),
-				i
-			)
+		const restants = await invisibles(page, { sansDepart: true })
+		const nombre = await restants.evaluate(liste => liste.length)
+		for (let i = 0; i < nombre; i++) {
+			await restants.evaluate((liste, n) => liste[n].scrollIntoView({ block: 'center', behavior: 'instant' }), i)
 			await pause(150)
+			await imageDessinee(page)
 			await avancer(2)
 		}
+		await restants.dispose()
+		if (!nombre) break
 	}
 	await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
 	await pause(100)
@@ -209,6 +241,16 @@ export async function stabiliser(page: Page) {
 		}
 	})
 	await pause(1200)
+	await imageDessinee(page)
+
+	// Rien ne doit manquer au moment de la capture : mieux vaut un échec qui nomme les éléments absents qu'une image
+	// incomplète, comparée (ou enregistrée comme référence) sans explication.
+	const absents = await invisibles(page, { sansDepart: false })
+	const noms = await absents.evaluate(liste =>
+		liste.map(e => `<${e.tagName.toLowerCase()}> ${e.textContent?.trim().slice(0, 60) ?? ''}`)
+	)
+	await absents.dispose()
+	if (noms.length) throw new Error(`Éléments restés invisibles avant la capture :\n${noms.join('\n')}`)
 }
 
 /** Masques : éléments rendus non déterministes, cachés (visibility: hidden) ; le reste du cadre reste comparé. */
