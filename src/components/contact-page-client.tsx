@@ -4,6 +4,7 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 import { motion } from 'framer-motion'
 import { ArrowLeft, Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { ContactForm, LocationMap } from './contact'
 
 interface Settings {
@@ -24,6 +25,10 @@ interface ContactPageClientProps {
 }
 
 export function ContactPageClient({ settings }: ContactPageClientProps) {
+	// Le HTML du serveur marque le formulaire « à cacher sans JavaScript » (voir sans-javascript.tsx).
+	const [javascriptActif, setJavascriptActif] = useState(false)
+	useEffect(() => setJavascriptActif(true), [])
+
 	return (
 		<main className="min-h-screen">
 			{/* Hero section */}
@@ -66,7 +71,7 @@ export function ContactPageClient({ settings }: ContactPageClientProps) {
 			</section>
 
 			{/* Contact info + Form */}
-			<section className="section-secondary py-16 px-4">
+			<section className="section-secondary py-16 px-4 overflow-hidden">
 				<div className="max-w-5xl mx-auto">
 					<div className="grid lg:grid-cols-5 gap-12">
 						{/* Contact info sidebar with stagger */}
@@ -252,6 +257,7 @@ export function ContactPageClient({ settings }: ContactPageClientProps) {
 						{/* Contact form */}
 						<motion.div
 							className="lg:col-span-3"
+							data-sans-js={javascriptActif ? undefined : 'cacher'}
 							initial={{ opacity: 0, x: 30 }}
 							whileInView={{ opacity: 1, x: 0 }}
 							viewport={{ once: true, amount: 0.2 }}

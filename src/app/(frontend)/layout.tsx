@@ -5,6 +5,7 @@ import { Gluten, Nunito_Sans, Rock_Salt } from 'next/font/google'
 import Script from 'next/script'
 import { Header } from '@/components/header/header'
 import { RefreshRouteOnSave } from '@/components/payload/refresh-route-on-save'
+import { SansJavaScript } from '@/components/sans-javascript'
 import { Toaster } from '@/components/ui/sonner'
 
 const gluten = Gluten({
@@ -44,6 +45,9 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
 
 	return (
 		<html lang="fr" className={`${gluten.variable} ${nunitoSans.variable} ${rockSalt.variable}`}>
+			<head>
+				<SansJavaScript />
+			</head>
 			<body>
 				<RefreshRouteOnSave />
 				<Header />
