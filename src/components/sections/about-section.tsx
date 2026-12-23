@@ -24,7 +24,7 @@ export function AboutSection({ about }: AboutSectionProps) {
 	const mediaAlt = typeof about.image === 'object' && about.image?.alt ? about.image.alt : 'Photo Isabelle'
 
 	return (
-		<section id="presentation" className="relative w-full py-20 md:py-28 px-4 md:px-8 bg-secondary">
+		<section id="presentation" className="relative w-full py-20 md:py-28 px-4 md:px-8 bg-secondary overflow-hidden">
 			<div className="max-w-7xl mx-auto">
 				<div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
 					{/* Image - 40% */}
@@ -209,7 +209,10 @@ export function AboutSection({ about }: AboutSectionProps) {
 												},
 											}}
 										>
-											<div className="text-3xl md:text-5xl font-handwriting text-accent">
+											<div
+												className="text-3xl md:text-5xl font-handwriting text-accent"
+												data-valeur={`${stat.value}${stat.suffix || ''}`}
+											>
 												<NumberFlow value={isStatsVisible ? stat.value : 0} suffix={stat.suffix || ''} />
 											</div>
 											<h3 className="text-base font-light text-white/70 mt-4 uppercase tracking-wider">{stat.label}</h3>
