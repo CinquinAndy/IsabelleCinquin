@@ -37,7 +37,7 @@ Professional website for **Isabelle Cinquin**, certified childminder in Sciez (7
 ### Prerequisites
 
 - [Bun](https://bun.sh/) >= 1.2
-- [Node.js](https://nodejs.org/) >= 22.24.0
+- [Node.js](https://nodejs.org/) >= 26.15.1
 - PostgreSQL
 
 ### Steps
