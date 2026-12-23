@@ -42,7 +42,7 @@
 		"yaml": "1.10.3"
 	},
 	"dependencies": {
-		"@ai-sdk/google": "4.0.145",
+		"@ai-sdk/google": "4.0.146",
 		"@number-flow/react": "0.6.2",
 		"@paper-design/shaders-react": "0.0.84",
 		"@payloadcms/db-postgres": "3.97.0",
@@ -63,7 +63,7 @@
 		"@tsparticles/engine": "3.9.1",
 		"@tsparticles/react": "3.0.0",
 		"@tsparticles/slim": "3.9.1",
-		"ai": "7.1.14",
+		"ai": "7.1.15",
 		"class-variance-authority": "0.7.1",
 		"clsx": "2.1.1",
 		"framer-motion": "12.43.0",
