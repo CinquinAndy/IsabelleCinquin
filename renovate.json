@@ -8,7 +8,7 @@
 		"osvVulnerabilitySummary": "unresolved"
 	},
 	"rangeStrategy": "bump",
-	"minimumReleaseAge": "3 days",
+	"minimumReleaseAge": "1 day",
 	"internalChecksFilter": "strict",
 	"prHourlyLimit": 0,
 	"vulnerabilityAlerts": {
@@ -22,6 +22,8 @@
 	"platformAutomerge": true,
 	"lockFileMaintenance": {
 		"enabled": true,
+		"minimumReleaseAge": "1 day",
+		"minimumReleaseAgeBehaviour": "timestamp-optional",
 		"automerge": true,
 		"schedule": ["* 0-6 * * 1"]
 	},
