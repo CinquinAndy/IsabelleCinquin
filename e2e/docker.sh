@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lance e2e/ci.sh en local dans les mêmes conditions que la CI : image officielle de Playwright (version de
-# @playwright/test), Postgres 17 jetable (hôte « postgres ») et faux S3 (hôte « s3 »), sur un réseau Docker dédié.
+# @playwright/test), Postgres jetable (hôte « postgres ») et faux S3 (hôte « s3 »), sur un réseau Docker dédié.
 #   bun run test:e2e                         tous les tests
 #   bun run test:e2e -- --grep accueil       arguments transmis à Playwright
 #   bun run test:e2e:maj-captures            régénère les captures de référence (à relire avant de committer)
@@ -12,6 +12,8 @@ VERSION=$(node -p "require('./package.json').devDependencies['@playwright/test']
 IMAGE="mcr.microsoft.com/playwright:v${VERSION}-noble"
 # Même faux S3 que la CI, version lue dans le workflow (que Renovate tient à jour).
 S3MOCK=$(grep -o 'adobe/s3mock:[0-9][0-9.]*' .github/workflows/ci.yml | head -n 1)
+# Même Postgres que la CI, lu au même endroit.
+POSTGRES=$(grep -o 'postgres:[0-9][0-9.]*-alpine' .github/workflows/ci.yml | head -n 1)
 ID="isabelle-e2e-$$"
 BUN=$(command -v bun)
 
@@ -20,7 +22,7 @@ trap nettoyer EXIT
 
 docker network create "$ID" > /dev/null
 docker run -d --rm --name "$ID-db" --network "$ID" --network-alias postgres \
-	-e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e postgres:17-alpine > /dev/null
+	-e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=e2e "$POSTGRES" > /dev/null
 docker run -d --rm --name "$ID-s3" --network "$ID" --network-alias s3 \
 	-e COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS=isabelle-e2e "$S3MOCK" > /dev/null
 

@@ -105,10 +105,10 @@
 			"groupName": "bun"
 		},
 		{
-			"description": "Postgres de la CI : même majeure que la production (postgres:17-alpine).",
+			"description": "Postgres de la CI : même majeure que la production (postgres:18-alpine).",
 			"matchDatasources": ["docker"],
 			"matchPackageNames": ["postgres"],
-			"allowedVersions": "<18"
+			"allowedVersions": "<19"
 		},
 		{
 			"description": "graphql 17 : Payload 3 exige graphql ^16.8.1 (dépendance paire de payload et de @payloadcms/next). À retirer quand Payload acceptera graphql 17.",
