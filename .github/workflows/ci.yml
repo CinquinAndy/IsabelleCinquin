@@ -1,9 +1,10 @@
 name: CI
 
-# Deux contrôles au nom stable, à exiger avant toute fusion (Renovate compris) :
+# Trois contrôles au nom stable, à exiger avant toute fusion (Renovate compris) :
 # - « qualite » : lint, types, tests unitaires ;
 # - « e2e » : semis d'une base jetable avec l'instantané du contenu, tests d'intégration Payload, build de production,
-#   tests de bout en bout et non-régression visuelle au pixel près, dans l'image officielle de Playwright.
+#   tests de bout en bout et non-régression visuelle au pixel près, dans l'image officielle de Playwright ;
+# - « image » : l'image du Dockerfile, construite et démarrée comme le fait Coolify, puis quelques pages lues.
 # Aucun secret : base, stockage et clés n'existent que le temps du job.
 
 on:
@@ -93,3 +94,84 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
+
+  # Les deux jobs du dessus tournent sur Node et Bun de la CI, jamais dans l'image du Dockerfile : une nouvelle image
+  # de base (Node, Bun, Debian) serait verte sans avoir été essayée. Ici, elle est construite et démarrée.
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: e2e
+          POSTGRES_DB: e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      s3:
+        image: adobe/s3mock:5.2.3
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: isabelle-e2e
+        ports: ['9090:9090']
+    env:
+      # Aucune vraie valeur : base, stockage et secret n'existent que le temps du job.
+      DATABASE_URI: postgres://postgres:e2e@127.0.0.1:5432/e2e
+      PAYLOAD_SECRET: e2e-secret-jetable-sans-valeur-reelle
+      NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+      S3_BUCKET: isabelle-e2e
+      # Une adresse IP : le client S3 met alors le nom du bucket dans le chemin, ce que le faux S3 attend.
+      S3_ENDPOINT: http://127.0.0.1:9090
+      S3_ACCESS_KEY_ID: e2e
+      S3_SECRET_ACCESS_KEY: e2e
+      S3_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Installation figée
+        run: bun install --frozen-lockfile
+      - name: Semis de la base jetable
+        run: bun x tsx e2e/instantane/semer.ts
+        env:
+          NODE_ENV: development
+      # Comme Coolify : les variables en arguments, et la base joignable depuis le build, qui la migre puis la lit.
+      - name: Build de l'image de production
+        run: |
+          docker build --network host \
+            --build-arg DATABASE_URI --build-arg PAYLOAD_SECRET --build-arg NEXT_PUBLIC_SERVER_URL \
+            --build-arg S3_BUCKET --build-arg S3_ENDPOINT --build-arg S3_ACCESS_KEY_ID \
+            --build-arg S3_SECRET_ACCESS_KEY --build-arg S3_REGION \
+            --tag isabelle:ci .
+      # Ni commande ni port donnés : ceux de l'image. Coolify attend le même HEALTHCHECK avant de changer de conteneur.
+      - name: Démarrage et attente du HEALTHCHECK
+        run: |
+          docker run --detach --name site --network host \
+            --env DATABASE_URI --env PAYLOAD_SECRET --env NEXT_PUBLIC_SERVER_URL \
+            --env S3_BUCKET --env S3_ENDPOINT --env S3_ACCESS_KEY_ID --env S3_SECRET_ACCESS_KEY --env S3_REGION \
+            isabelle:ci
+          for essai in $(seq 1 60); do
+            etat=$(docker inspect --format '{{.State.Health.Status}}' site)
+            echo "essai $essai : $etat"
+            [ "$etat" = healthy ] && exit 0
+            [ "$etat" = unhealthy ] && break
+            sleep 2
+          done
+          echo "::error::Le conteneur n'est pas passé « healthy »."
+          docker inspect --format '{{json .State.Health.Log}}' site
+          exit 1
+      - name: L'accueil, quelques pages et une photo
+        run: node e2e/image.mjs http://127.0.0.1:3000
+      - name: Journal du conteneur
+        if: always()
+        run: docker logs --tail 200 site 2>&1 || true
