@@ -1,9 +1,10 @@
 'use client'
 
-import { Loader2, Send } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import Script from 'next/script'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { Send } from '@/components/ui/icones-lucide-0'
 import { HONEYPOT_FIELD } from '@/lib/security/spam'
 
 /**

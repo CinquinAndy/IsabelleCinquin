@@ -1,11 +1,12 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar, ChevronDown, Clock } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Clock } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Footer } from '@/components/footer'
 import { ContactPreview } from '@/components/sections/contact-preview'
+import { Calendar } from '@/components/ui/icones-lucide-0'
 import { RichText } from '@/components/ui/rich-text'
 import { SectionWrapper } from '@/components/ui/section-wrapper'
 import { formatMediaUrl } from '@/lib/utils'

@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { Baby, Clock, Moon, School, Sun, Utensils, Waves } from 'lucide-react'
+import { Baby, Clock, Moon, Sun, Utensils } from 'lucide-react'
+import { School, Waves } from '@/components/ui/icones-lucide-0'
 import { SectionWrapper } from '@/components/ui/section-wrapper'
 
 import type { Landing } from '@/payload-types'

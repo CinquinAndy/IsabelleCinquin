@@ -122,11 +122,6 @@
 			"allowedVersions": "<17"
 		},
 		{
-			"description": "lucide-react 1 redessine des icônes utilisées par le site (calendrier, plus, cœur...) : écarts dans les captures de référence des articles et du blog (vérifié le 03/11/2026 avec 1.67.0). Gardé en 0.x tant que le rendu n'a pas été validé et les captures régénérées volontairement.",
-			"matchPackageNames": ["lucide-react"],
-			"allowedVersions": "<1"
-		},
-		{
 			"description": "framer-motion reste en 12.x : motion 13/14 (son nouveau nom) accélère depuis 14.2 les transformations x/y/rotate par le navigateur, et les gribouillis animés de la section « À propos » ne retombent plus au même endroit (écarts dans les captures de l'accueil, vérifié le 03/11/2026 avec motion 14.9.0). Pas de remplacement automatique par motion.",
 			"matchPackageNames": ["framer-motion"],
 			"allowedVersions": "<13"
