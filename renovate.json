@@ -122,11 +122,6 @@
 			"allowedVersions": "<17"
 		},
 		{
-			"description": "lucide-react 1 redessine des icônes utilisées par le site (calendrier, plus, cœur...) : écarts dans les captures de référence des articles et du blog (vérifié le 03/11/2026 avec 1.67.0). Gardé en 0.x tant que le rendu n'a pas été validé et les captures régénérées volontairement.",
-			"matchPackageNames": ["lucide-react"],
-			"allowedVersions": "<1"
-		},
-		{
 			"description": "tsParticles 4 reste de côté : il dessine via un OffscreenCanvas, et avec lui la non-régression visuelle de l'accueil devient instable (sections restées invisibles dans 4 lancements CI sur 6 le 03/11/2026, contre 2 sur 2 verts en v3 sur la même base). Migration v4 écrite et testée (SparklesCore : ParticlesProvider, couleur dans paint) : voir la PR #366, à reprendre quand la cause sera comprise.",
 			"matchPackageNames": ["/^@tsparticles\\//"],
 			"allowedVersions": "<4"

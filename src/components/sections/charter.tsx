@@ -1,9 +1,10 @@
 'use client'
 
-import { Clock, Heart, Home, MessageCircle, Stethoscope, Users, Wallet } from 'lucide-react'
+import { Clock, Heart, Home, MessageCircle, Stethoscope, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import Link from 'next/link'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Users } from '@/components/ui/icones-lucide-0'
 import { SectionWrapper } from '@/components/ui/section-wrapper'
 import type { Landing } from '@/payload-types'
 

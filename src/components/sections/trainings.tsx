@@ -1,8 +1,9 @@
 'use client'
 
-import { Award, Calendar } from 'lucide-react'
+import { Award } from 'lucide-react'
 import { motion } from 'motion/react'
 import Image from 'next/image'
+import { Calendar } from '@/components/ui/icones-lucide-0'
 import { SectionWrapper } from '@/components/ui/section-wrapper'
 import { durations, easings, stagger } from '@/lib/animations'
 import type { Landing } from '@/payload-types'
