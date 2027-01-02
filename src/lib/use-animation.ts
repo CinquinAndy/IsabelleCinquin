@@ -1,6 +1,6 @@
 'use client'
 
-import { useInView as useFramerInView } from 'framer-motion'
+import { useInView as useMotionInView } from 'motion/react'
 import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
 
@@ -26,13 +26,13 @@ interface UseInViewOptions {
 
 /**
  * Hook to detect when an element enters the viewport
- * Wrapper around framer-motion's useInView with better defaults
+ * Wrapper around Motion's useInView with better defaults
  */
 export function useInView(
 	ref: RefObject<Element | null>,
 	{ once = true, margin = '0px', amount = 0.1 }: UseInViewOptions = {}
 ) {
-	const isInView = useFramerInView(ref, {
+	const isInView = useMotionInView(ref, {
 		once,
 		margin: margin as `${number}px` | `${number}%`,
 		amount,

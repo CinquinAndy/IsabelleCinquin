@@ -97,19 +97,24 @@ async function imageDessinee(page: Page) {
 }
 
 /**
- * Éléments restés à l'état de départ de leur animation d'entrée (opacité 0 ou échelle 0). Avec `sansDepart`, seuls
+ * En dessous, un élément est invisible : motion écrit 0.001 (et non 0) comme opacité de départ dans le HTML.
+ */
+const OPACITE_INVISIBLE = 0.01
+
+/**
+ * Éléments restés à l'état de départ de leur animation d'entrée (opacité nulle ou échelle 0). Avec `sansDepart`, seuls
  * comptent ceux dont l'entrée n'est pas partie : le départ d'une animation suit l'horloge simulée et peut tomber un
  * peu plus tard en temps réel.
  */
 function invisibles(page: Page, { sansDepart }: { sansDepart: boolean }) {
 	return page.evaluateHandle(
-		seulementSansDepart =>
+		({ seulementSansDepart, seuil }) =>
 			[...document.querySelectorAll<HTMLElement>('main [style*="opacity"], main [style*="scale(0)"]')].filter(
 				e =>
-					(getComputedStyle(e).opacity === '0' || e.style.transform.includes('scale(0)')) &&
+					(Number(getComputedStyle(e).opacity) < seuil || e.style.transform.includes('scale(0)')) &&
 					!(seulementSansDepart && e.getAnimations().length)
 			),
-		sansDepart
+		{ seulementSansDepart: sansDepart, seuil: OPACITE_INVISIBLE }
 	)
 }
 
@@ -151,7 +156,7 @@ export async function stabiliser(page: Page) {
 			})
 		)
 	})
-	// Rattrapage : une section restée à opacité 0 a raté son passage dans la fenêtre. Le défilement est instantané : la
+	// Rattrapage : une section restée invisible a raté son passage dans la fenêtre. Le défilement est instantané : la
 	// page est en « scroll-behavior: smooth », et un défilement doux n'arrive pas au but avant l'étape suivante.
 	for (let passe = 0; passe < 3; passe++) {
 		const restants = await invisibles(page, { sansDepart: true })
@@ -172,7 +177,7 @@ export async function stabiliser(page: Page) {
 	await avancer(4)
 	await pause(1200) // transitions CSS : elles suivent le temps réel, pas l'horloge simulée
 
-	// Boucles sans fin (framer-motion, WAAPI) : on repère ce qui bouge encore et on le gèle à sa position de repos.
+	// Boucles sans fin (motion, WAAPI) : on repère ce qui bouge encore et on le gèle à sa position de repos.
 	const tour = () =>
 		page.evaluate(() => {
 			const w = window as unknown as {
@@ -209,13 +214,17 @@ export async function stabiliser(page: Page) {
 		await page.clock.fastForward(370)
 		await pause(120)
 	}
+	// La position de repos vient d'une feuille de style, pas du style de l'élément : motion fait jouer ses boucles par le
+	// navigateur et, quand on les annule plus bas, réécrit dans ce style la position où elles en étaient.
+	await page.addStyleTag({
+		content: `[data-gele]{transform:none!important;opacity:1!important}
+[data-gele~="ombre"]{box-shadow:none!important}
+[data-gele~="filtre"]{filter:none!important}`,
+	})
 	await page.evaluate(() => {
 		const bouge = (window as unknown as { __bouge?: Set<HTMLElement> }).__bouge ?? new Set()
 		for (const e of bouge) {
-			e.style.setProperty('transform', 'none', 'important')
-			e.style.setProperty('opacity', '1', 'important')
-			if (e.style.boxShadow) e.style.setProperty('box-shadow', 'none', 'important')
-			if (e.style.filter) e.style.setProperty('filter', 'none', 'important')
+			e.dataset.gele = [e.style.boxShadow && 'ombre', e.style.filter && 'filtre'].filter(Boolean).join(' ')
 		}
 	})
 	// Un calque composé garde l'arrondi de pixel de son animation : on le fait recomposer depuis l'état final.
