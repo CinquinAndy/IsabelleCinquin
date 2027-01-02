@@ -1,7 +1,7 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { Award } from 'lucide-react'
+import { motion } from 'motion/react'
 import Image from 'next/image'
 import { Calendar } from '@/components/ui/icones-lucide-0'
 import { SectionWrapper } from '@/components/ui/section-wrapper'

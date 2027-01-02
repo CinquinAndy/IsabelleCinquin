@@ -6,11 +6,16 @@ import { preparerContexte } from './outils/stabiliser'
 
 const PAGES = ['/', '/blog', '/blog/peinturemagique', '/contact', '/mentions-legales']
 
-/** Textes et images de <main> invisibles à l'écran : opacité nulle, elle-même ou par un parent, ou taille nulle. */
+/**
+ * Textes et images de <main> invisibles à l'écran : opacité nulle ou presque (motion écrit 0.001), elle-même ou par un
+ * parent, ou taille nulle.
+ */
 function invisibles(page: Page) {
 	return page.evaluate(() => {
 		const main = document.querySelector('main')
 		if (!main) return ['<main> absent']
+		const transparent = (e: Element | null): boolean =>
+			!!e && (Number(getComputedStyle(e).opacity) < 0.01 || transparent(e.parentElement))
 		const porteurs = new Set<Element>(main.querySelectorAll('img, svg'))
 		const textes = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
 		while (textes.nextNode()) {
@@ -27,7 +32,7 @@ function invisibles(page: Page) {
 				// Compteurs : remplacés par la vraie valeur, vérifiée à part. Flèches du carrousel : visibles au survol seulement.
 				if (e.closest('number-flow-react, button[aria-label^="Défiler vers"]')) return false
 				const { width, height } = e.getBoundingClientRect()
-				return !width || !height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+				return !width || !height || transparent(e) || !e.checkVisibility({ visibilityProperty: true })
 			})
 			.map(e => `<${e.tagName.toLowerCase()} class="${e.getAttribute('class')}"> ${e.textContent?.trim().slice(0, 60)}`)
 	})
@@ -82,11 +87,13 @@ test('le contenu de l’accueil est visible si les fichiers JavaScript ne se cha
 })
 
 test('visiteur normal : les règles de secours ne s’appliquent pas', async ({ page, context }) => {
-	// L'horloge figée garde les animations d'entrée à leur point de départ.
+	// L'horloge figée garde les animations d'entrée à leur point de départ. Sans Element.animate, motion les joue en
+	// JavaScript, donc sous cette horloge ; sinon le navigateur les joue en temps réel.
 	await preparerContexte(context)
+	await context.addInitScript(() => Reflect.deleteProperty(Element.prototype, 'animate'))
 	await page.goto('/')
 	await expect(page.locator('#sans-js')).toHaveCount(0)
-	await expect(page.locator('main h1')).toHaveCSS('opacity', '0')
+	await expect(page.locator('main h1')).toHaveCSS('opacity', '0.001')
 	await expect(page.locator('#presentation number-flow-react').first()).not.toHaveCSS('display', 'none')
 })
 

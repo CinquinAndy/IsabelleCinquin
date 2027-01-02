@@ -1,8 +1,9 @@
-// Framer Motion écrit l'état de départ des animations dans le HTML du serveur (opacité 0, échelle 0) : sans
-// JavaScript, ce contenu resterait invisible. Ces règles l'affichent, et seulement dans ce cas.
-// Seul le style écrit par le serveur est visé (« opacity:0 », sans espace), pas « opacity:0.8 » ni un miroir scaleX(-1).
+// Motion écrit l'état de départ des animations dans le HTML du serveur (opacité 0.001 depuis la version 15, échelle 0) :
+// sans JavaScript, ce contenu resterait invisible. Ces règles l'affichent, et seulement dans ce cas.
+// Seul le style écrit par le serveur est visé (« opacity:0.001 », sans espace), pas « opacity:0.8 » ni un miroir
+// scaleX(-1).
 const REGLES = [
-	'main [style*="opacity:0;"],main [style$="opacity:0"]{opacity:1!important;transform:none!important}',
+	'main [style*="opacity:0.001"],main [style*="opacity:0;"],main [style$="opacity:0"]{opacity:1!important;transform:none!important}',
 	'main [style*="scale(0)"]{transform:none!important}',
 	// Compteurs (NumberFlow) : le serveur rend 0, la vraie valeur est dans l'attribut.
 	'main [data-valeur]>*{display:none}main [data-valeur]::after{content:attr(data-valeur)}',
