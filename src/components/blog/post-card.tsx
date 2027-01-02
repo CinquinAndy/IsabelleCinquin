@@ -1,6 +1,6 @@
-import { Calendar } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { Calendar } from '@/components/ui/icones-lucide-0'
 
 interface Category {
 	id: number

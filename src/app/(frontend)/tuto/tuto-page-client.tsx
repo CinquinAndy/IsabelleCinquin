@@ -1,9 +1,10 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { BookOpen } from '@/components/ui/icones-lucide-0'
 import { SectionWrapper } from '@/components/ui/section-wrapper'
 
 // Decorative icons for hero section
