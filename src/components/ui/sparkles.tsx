@@ -1,267 +1,168 @@
 'use client'
-import type { Container, SingleOrMultiple } from '@tsparticles/engine'
-import Particles, { initParticlesEngine } from '@tsparticles/react'
-import { loadSlim } from '@tsparticles/slim'
-import { motion, useAnimation } from 'motion/react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
-type ParticlesProps = {
-	id?: string
+type SparklesProps = {
 	className?: string
-	background?: string
-	particleSize?: number
-	minSize?: number
-	maxSize?: number
-	speed?: number
-	particleColor?: string
-	particleDensity?: number
+	/** Rayon des points, en pixels CSS. */
+	minSize: number
+	maxSize: number
+	particleColor: string
+	/** Nombre de points pour 400 × 400 pixels CSS. */
+	particleDensity: number
 }
 
-export const SparklesCore = (props: ParticlesProps) => {
-	const { id, className, background, minSize, maxSize, speed, particleColor, particleDensity } = props
-	const [init, setInit] = useState(false)
+type Point = {
+	x: number
+	y: number
+	radius: number
+	/** Pixels CSS par seconde. */
+	vx: number
+	vy: number
+	opacity: number
+	/** Variation d'opacité par seconde : le signe s'inverse à chaque extrême. */
+	twinkle: number
+}
+
+const MIN_OPACITY = 0.1
+const MAX_OPACITY = 1
+const MIN_SPEED = 3
+const MAX_SPEED = 30
+const MAX_TWINKLE = 2.4
+
+const between = (min: number, max: number) => min + Math.random() * (max - min)
+
+/**
+ * Points scintillants qui dérivent lentement, en canvas 2D. Remplit son parent, qui doit avoir une taille.
+ * Immobile si le visiteur demande moins d'animations ; à l'arrêt hors de l'écran (et onglet caché : le navigateur
+ * n'appelle plus requestAnimationFrame).
+ */
+export function SparklesCore({ className, minSize, maxSize, particleColor, particleDensity }: SparklesProps) {
+	const canvasRef = useRef<HTMLCanvasElement>(null)
 
 	useEffect(() => {
-		initParticlesEngine(async engine => {
-			await loadSlim(engine)
-		}).then(() => {
-			setInit(true)
-		})
-	}, [])
+		const canvas = canvasRef.current
+		const context = canvas?.getContext('2d')
+		if (!canvas || !context) return
 
-	const controls = useAnimation()
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+		const points: Point[] = []
+		let width = 0
+		let height = 0
+		let ratio = 0
+		let visible = false
+		let frame = 0
+		let lastTime: number | undefined
 
-	const particlesLoaded = async (container?: Container) => {
-		if (container) {
-			controls.start({
-				opacity: 1,
-				transition: {
-					duration: 1,
-				},
-			})
+		const createPoint = (): Point => {
+			const angle = Math.random() * 2 * Math.PI
+			const speed = between(MIN_SPEED, MAX_SPEED)
+			return {
+				x: Math.random() * width,
+				y: Math.random() * height,
+				radius: between(minSize, maxSize),
+				vx: Math.cos(angle) * speed,
+				vy: Math.sin(angle) * speed,
+				opacity: between(MIN_OPACITY, MAX_OPACITY),
+				twinkle: between(-MAX_TWINKLE, MAX_TWINKLE),
+			}
 		}
-	}
 
-	const generatedId = useId()
+		const draw = () => {
+			context.clearRect(0, 0, width, height)
+			for (const { x, y, radius, opacity } of points) {
+				context.globalAlpha = opacity
+				context.beginPath()
+				context.arc(x, y, radius, 0, 2 * Math.PI)
+				context.fill()
+			}
+		}
+
+		const move = (seconds: number) => {
+			for (const point of points) {
+				point.opacity += point.twinkle * seconds
+				if (point.opacity <= MIN_OPACITY || point.opacity >= MAX_OPACITY) {
+					point.opacity = Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, point.opacity))
+					point.twinkle = -point.twinkle
+				}
+
+				point.x += point.vx * seconds
+				point.y += point.vy * seconds
+				// Sorti d'un côté, le point rentre par le côté opposé, à une hauteur (ou une largeur) tirée au hasard.
+				const { radius } = point
+				if (point.x < -radius || point.x > width + radius) {
+					point.x = point.x < 0 ? width + radius : -radius
+					point.y = Math.random() * height
+				} else if (point.y < -radius || point.y > height + radius) {
+					point.y = point.y < 0 ? height + radius : -radius
+					point.x = Math.random() * width
+				}
+			}
+		}
+
+		const resize = () => {
+			const previousWidth = width
+			const previousHeight = height
+			width = canvas.offsetWidth
+			height = canvas.offsetHeight
+			ratio = window.devicePixelRatio
+			// Pixels entiers, comme l'attribut du canvas. Changer la taille vide le canvas et remet ses réglages à zéro.
+			canvas.width = Math.floor(width * ratio)
+			canvas.height = Math.floor(height * ratio)
+			context.setTransform(ratio, 0, 0, ratio, 0, 0)
+			context.fillStyle = particleColor
+
+			for (const point of points) {
+				point.x *= width / previousWidth
+				point.y *= height / previousHeight
+			}
+			const count = Math.floor((particleDensity * width * height) / 400 ** 2)
+			points.length = Math.min(points.length, count)
+			while (points.length < count) points.push(createPoint())
+			draw()
+		}
+
+		const animate = (time: number) => {
+			frame = requestAnimationFrame(animate)
+			// Fenêtre passée sur un écran d'une autre densité.
+			if (window.devicePixelRatio !== ratio) resize()
+			const elapsed = time - (lastTime ?? time)
+			lastTime = time
+			// Plus d'une seconde sans image (onglet revenu au premier plan) : on reprend là où on en était.
+			if (elapsed > 1000) return
+			move(elapsed / 1000)
+			draw()
+		}
+
+		const update = () => {
+			cancelAnimationFrame(frame)
+			lastTime = undefined
+			if (visible && !reducedMotion.matches) frame = requestAnimationFrame(animate)
+		}
+
+		// Prévenu une première fois dès l'observation : c'est lui qui crée et dessine les points.
+		const resizeObserver = new ResizeObserver(resize)
+		resizeObserver.observe(canvas)
+		const intersectionObserver = new IntersectionObserver(entries => {
+			visible = entries.at(-1)?.isIntersecting ?? false
+			update()
+		})
+		intersectionObserver.observe(canvas)
+		reducedMotion.addEventListener('change', update)
+		// « ?. » : sans Element.animate (navigateur ancien), pas de fondu, mais la page ne doit pas tomber pour un décor.
+		if (!reducedMotion.matches) canvas.animate?.({ opacity: [0, 1] }, { duration: 1000, easing: 'ease-out' })
+
+		return () => {
+			cancelAnimationFrame(frame)
+			resizeObserver.disconnect()
+			intersectionObserver.disconnect()
+			reducedMotion.removeEventListener('change', update)
+		}
+	}, [minSize, maxSize, particleColor, particleDensity])
 
 	return (
-		<motion.div animate={controls} className={cn('opacity-0', className)}>
-			{init && (
-				<Particles
-					id={id || generatedId}
-					className={cn('h-full w-full')}
-					particlesLoaded={particlesLoaded}
-					options={{
-						background: {
-							color: {
-								value: background || 'transparent',
-							},
-						},
-						fullScreen: {
-							enable: false,
-							zIndex: 1,
-						},
-						fpsLimit: 120,
-						interactivity: {
-							events: {
-								onClick: {
-									enable: true,
-									mode: 'push',
-								},
-								onHover: {
-									enable: false,
-									mode: 'repulse',
-								},
-								// biome-ignore lint/suspicious/noExplicitAny: tsparticles types
-								resize: true as any,
-							},
-							modes: {
-								push: {
-									quantity: 4,
-								},
-								repulse: {
-									distance: 200,
-									duration: 0.4,
-								},
-							},
-						},
-						particles: {
-							bounce: {
-								horizontal: { value: 1 },
-								vertical: { value: 1 },
-							},
-							collisions: {
-								absorb: { speed: 2 },
-								bounce: {
-									horizontal: { value: 1 },
-									vertical: { value: 1 },
-								},
-								enable: false,
-								maxSpeed: 50,
-								mode: 'bounce',
-								overlap: { enable: true, retries: 0 },
-							},
-							color: {
-								value: particleColor || '#ffffff',
-								animation: {
-									h: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: true, offset: 0 },
-									s: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: true, offset: 0 },
-									l: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: true, offset: 0 },
-								},
-							},
-							effect: {
-								close: true,
-								fill: true,
-								options: {},
-								type: {} as SingleOrMultiple<string> | undefined,
-							},
-							groups: {},
-							move: {
-								angle: { offset: 0, value: 90 },
-								attract: { distance: 200, enable: false, rotate: { x: 3000, y: 3000 } },
-								center: { x: 50, y: 50, mode: 'percent', radius: 0 },
-								decay: 0,
-								distance: {},
-								direction: 'none',
-								drift: 0,
-								enable: true,
-								gravity: { acceleration: 9.81, enable: false, inverse: false, maxSpeed: 50 },
-								path: { clamp: true, delay: { value: 0 }, enable: false, options: {} },
-								outModes: { default: 'out' },
-								random: false,
-								size: false,
-								speed: { min: 0.1, max: 1 },
-								spin: { acceleration: 0, enable: false },
-								straight: false,
-								trail: { enable: false, length: 10, fill: {} },
-								vibrate: false,
-								warp: false,
-							},
-							number: {
-								density: { enable: true, width: 400, height: 400 },
-								limit: { mode: 'delete', value: 0 },
-								value: particleDensity || 120,
-							},
-							opacity: {
-								value: { min: 0.1, max: 1 },
-								animation: {
-									count: 0,
-									enable: true,
-									speed: speed || 4,
-									decay: 0,
-									delay: 0,
-									sync: false,
-									mode: 'auto',
-									startValue: 'random',
-									destroy: 'none',
-								},
-							},
-							reduceDuplicates: false,
-							shadow: {
-								blur: 0,
-								color: { value: '#000' },
-								enable: false,
-								offset: { x: 0, y: 0 },
-							},
-							shape: {
-								close: true,
-								fill: true,
-								options: {},
-								type: 'circle',
-							},
-							size: {
-								value: { min: minSize || 1, max: maxSize || 3 },
-								animation: {
-									count: 0,
-									enable: false,
-									speed: 5,
-									decay: 0,
-									delay: 0,
-									sync: false,
-									mode: 'auto',
-									startValue: 'random',
-									destroy: 'none',
-								},
-							},
-							stroke: { width: 0 },
-							zIndex: { value: 0, opacityRate: 1, sizeRate: 1, velocityRate: 1 },
-							destroy: {
-								bounds: {},
-								mode: 'none',
-								split: {
-									count: 1,
-									factor: { value: 3 },
-									rate: { value: { min: 4, max: 9 } },
-									sizeOffset: true,
-								},
-							},
-							roll: {
-								darken: { enable: false, value: 0 },
-								enable: false,
-								enlighten: { enable: false, value: 0 },
-								mode: 'vertical',
-								speed: 25,
-							},
-							tilt: {
-								value: 0,
-								animation: { enable: false, speed: 0, decay: 0, sync: false },
-								direction: 'clockwise',
-								enable: false,
-							},
-							twinkle: {
-								lines: { enable: false, frequency: 0.05, opacity: 1 },
-								particles: { enable: false, frequency: 0.05, opacity: 1 },
-							},
-							wobble: {
-								distance: 5,
-								enable: false,
-								speed: { angle: 50, move: 10 },
-							},
-							life: {
-								count: 0,
-								delay: { value: 0, sync: false },
-								duration: { value: 0, sync: false },
-							},
-							rotate: {
-								value: 0,
-								animation: { enable: false, speed: 0, decay: 0, sync: false },
-								direction: 'clockwise',
-								path: false,
-							},
-							orbit: {
-								animation: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: false },
-								enable: false,
-								opacity: 1,
-								rotation: { value: 45 },
-								width: 1,
-							},
-							links: {
-								blink: false,
-								color: { value: '#fff' },
-								consent: false,
-								distance: 100,
-								enable: false,
-								frequency: 1,
-								opacity: 1,
-								shadow: { blur: 5, color: { value: '#000' }, enable: false },
-								triangles: { enable: false, frequency: 1 },
-								width: 1,
-								warp: false,
-							},
-							repulse: {
-								value: 0,
-								enabled: false,
-								distance: 1,
-								duration: 1,
-								factor: 1,
-								speed: 1,
-							},
-						},
-						detectRetina: true,
-					}}
-				/>
-			)}
-		</motion.div>
+		<div aria-hidden="true" className={cn('pointer-events-none', className)}>
+			<canvas ref={canvasRef} className="h-full w-full" />
+		</div>
 	)
 }

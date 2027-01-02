@@ -63,11 +63,6 @@
 			"groupName": "radix"
 		},
 		{
-			"description": "tsParticles : le moteur, le préréglage slim et le composant React ont toujours la même version.",
-			"matchPackageNames": ["/^@tsparticles\\//"],
-			"groupName": "tsparticles"
-		},
-		{
 			"description": "Motion (animations).",
 			"matchPackageNames": ["motion", "framer-motion", "motion-dom", "motion-utils"],
 			"groupName": "motion"
@@ -120,11 +115,6 @@
 			"description": "graphql 17 : Payload 3 exige graphql ^16.8.1 (dépendance paire de payload et de @payloadcms/next). À retirer quand Payload acceptera graphql 17.",
 			"matchPackageNames": ["graphql"],
 			"allowedVersions": "<17"
-		},
-		{
-			"description": "tsParticles 4 reste de côté : il dessine via un OffscreenCanvas, et avec lui la non-régression visuelle de l'accueil devient instable (sections restées invisibles dans 4 lancements CI sur 6 le 03/11/2026, contre 2 sur 2 verts en v3 sur la même base). Migration v4 écrite et testée (SparklesCore : ParticlesProvider, couleur dans paint) : voir la PR #366, à reprendre quand la cause sera comprise.",
-			"matchPackageNames": ["/^@tsparticles\\//"],
-			"allowedVersions": "<4"
 		},
 		{
 			"description": "Nouvelle empreinte d'une image Docker sous la même étiquette (correctifs de Debian ou d'Alpine) : Renovate ne lui transmet pas de date de publication au moment de fusionner, et son contrôle renovate/stability-days resterait en attente pour toujours. Sur Docker Hub, le jour d'attente s'applique quand même avant l'ouverture de la PR : il compte depuis le dernier envoi de l'étiquette. La fusion automatique vient du réglage général.",

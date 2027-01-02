@@ -97,17 +97,38 @@ test("le pied de page affiche l'année en cours, sans erreur d'hydratation", asy
 	expect(erreurs).toEqual([])
 })
 
-test('les étincelles du curseur « Compare » se chargent (tsParticles)', async ({ page }) => {
-	// Le canvas est masqué dans le test visuel (rendu différent à chaque image). On vérifie ce que SparklesCore rend
-	// visible : le conteneur passe de l'opacité 0 à 1 seulement quand tsParticles signale un conteneur chargé
-	// (particlesLoaded), avec son canvas. Le test vaut pour tsParticles 3 comme pour 4 (OffscreenCanvas illisible).
+test('les étincelles du curseur « Compare » sont dessinées et bougent', async ({ page }) => {
+	// Le canvas est masqué dans le test visuel (rendu différent à chaque image). On lit donc ses pixels ici.
 	await page.goto('/')
-	const zone = page.locator('div[class*="mask-image:radial-gradient(100px_at_left"]')
-	await zone.scrollIntoViewIfNeeded()
-	await expect(zone.locator('canvas')).toHaveCount(1, { timeout: 20_000 })
-	await expect(zone.locator('> div').first()).toHaveCSS('opacity', '1', { timeout: 20_000 })
-	const taille = await zone.locator('canvas').evaluate((c: HTMLCanvasElement) => [c.width, c.height])
-	expect(taille[0] * taille[1]).toBeGreaterThan(0)
+	const canvas = page.locator('div[class*="mask-image:radial-gradient(100px_at_left"] canvas')
+	await canvas.scrollIntoViewIfNeeded()
+	await expect(canvas).toHaveCSS('opacity', '1', { timeout: 20_000 })
+	const dessin = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+	const premier = await dessin()
+	const peints = await canvas.evaluate((c: HTMLCanvasElement) => {
+		const pixels = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data ?? []
+		return pixels.filter((valeur, i) => i % 4 === 3 && valeur > 0).length
+	})
+	expect(peints).toBeGreaterThan(50)
+	await expect.poll(dessin).not.toBe(premier)
+})
+
+test('les étincelles restent immobiles si le visiteur demande moins d’animations', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' })
+	await page.goto('/')
+	const canvas = page.locator('div[class*="mask-image:radial-gradient(100px_at_left"] canvas')
+	await canvas.scrollIntoViewIfNeeded()
+	const dessin = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())
+	const vide = await canvas.evaluate((c: HTMLCanvasElement) => {
+		const neuf = document.createElement('canvas')
+		neuf.width = c.width
+		neuf.height = c.height
+		return neuf.toDataURL()
+	})
+	await expect.poll(dessin).not.toBe(vide)
+	const premier = await dessin()
+	await page.waitForTimeout(500)
+	expect(await dessin()).toBe(premier)
 })
 
 test('une adresse inconnue répond 404', async ({ page }) => {
